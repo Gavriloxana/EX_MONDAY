@@ -1,0 +1,18 @@
+{
+    "name": "backend-monday",
+    "version": "1.0.0",
+    "main": "src/index.js",
+    "scripts": {
+        "start": "node src/index.js",
+        "test": "jest"
+    },
+    "dependencies": {
+        "express": "^4.18.2",
+        "mongoose": "^7.0.3",
+        "cors": "^2.8.5"
+    },
+    "devDependencies": {
+        "jest": "^29.5.0",
+        "supertest": "^6.3.3"
+    }
+}
