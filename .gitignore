@@ -1,16 +1,20 @@
-# Dependencies
+# Node.js
 node_modules/
 npm-debug.log
 yarn-error.log
-
-# Environment variables
 .env
 
-# OS generated files
+# MacOS
 .DS_Store
+
+# Windows
 Thumbs.db
 
-# Build outputs
-dist/
-build/
-coverage/
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker
+docker-compose.override.yml
