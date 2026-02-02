@@ -26,9 +26,9 @@ mongoose.connect(mongoUri)
 // 2.2.4 การสมัครสมาชิก (Register)
 app.post('/register', async (req, res) => {
   try {
-    const { username, password, role } = req.body;
+    const { username, password, role, email, address } = req.body;
     // ถ้าไม่ส่ง role มา ให้เป็น member โดยอัตโนมัติ
-    const user = new User({ username, password, role: role || 'member' });
+    const user = new User({ username, password, role: role || 'member', email, address });
     await user.save();
     res.status(201).json({ message: 'User registered successfully', user });
   } catch (err) {
@@ -53,7 +53,9 @@ app.post('/login', async (req, res) => {
       user: { 
         _id: user._id, 
         username: user.username, 
-        role: user.role 
+        role: user.role,
+        email: user.email,
+        address: user.address
       } 
     });
   } catch (err) {
@@ -96,8 +98,8 @@ app.get('/books', async (req, res) => {
 // 2.2.13 การเพิ่มรายการหนังสือ (สำหรับ Admin)
 app.post('/books', async (req, res) => {
   try {
-    const { title, author, quantity } = req.body;
-    const book = new Book({ title, author, quantity });
+    const { title, author, quantity, cover_image } = req.body;
+    const book = new Book({ title, author, quantity, cover_image });
     await book.save();
     res.status(201).json(book);
   } catch (err) {
@@ -194,6 +196,70 @@ app.get('/admin/borrowed-books', async (req, res) => {
       .populate('book_id', 'title author'); // เอาชื่อหนังสือมาแปะ
       
     res.json(borrowedBooks);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2.2.14.1 แสดงรายการประวัติการคืนหนังสือ (สำหรับ Admin - History)
+app.get('/admin/history-books', async (req, res) => {
+  try {
+    const historyBooks = await Transaction.find({ status: 'returned' })
+      .populate('user_id', 'username')
+      .populate('book_id', 'title author')
+      .sort({ updatedAt: -1 }); // เรียงตามเวลาคืนล่าสุด
+      
+    res.json(historyBooks);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2.2.14 Update User (Admin)
+app.put('/users/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { username, role, email, address } = req.body;
+    const user = await User.findByIdAndUpdate(id, { username, role, email, address }, { new: true });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2.2.15 Delete User (Admin)
+app.delete('/users/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findByIdAndDelete(id);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.json({ message: 'User deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2.2.16 Update Book (Admin)
+app.put('/books/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, author, quantity, cover_image } = req.body;
+    const book = await Book.findByIdAndUpdate(id, { title, author, quantity, cover_image }, { new: true });
+    if (!book) return res.status(404).json({ error: 'Book not found' });
+    res.json(book);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2.2.17 Delete Book (Admin)
+app.delete('/books/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const book = await Book.findByIdAndDelete(id);
+    if (!book) return res.status(404).json({ error: 'Book not found' });
+    res.json({ message: 'Book deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -21,21 +21,25 @@ afterAll(async () => {
   await mongoose.connection.close();
 });
 
-describe('Library API Unit Tests (10 Cases)', () => {
+describe('Library API Unit Tests', () => {
   
   // --- Group 1: User & Auth ---
 
-  // Case 1: สมัครสมาชิกสำเร็จ
-  it('(1) POST /register - Should register a new user', async () => {
+  // Case 1: สมัครสมาชิกสำเร็จ (Update: เพิ่ม Email/Address)
+  it('(1) POST /register - Should register a new user with email and address', async () => {
     const res = await request(app)
       .post('/register')
       .send({
         username: 'testuser',
         password: 'password123',
-        role: 'member'
+        role: 'member',
+        email: 'test@example.com',
+        address: '123 Test Street'
       });
     expect(res.statusCode).toEqual(201);
     expect(res.body).toHaveProperty('user');
+    expect(res.body.user.email).toEqual('test@example.com'); // Check Email
+    expect(res.body.user.address).toEqual('123 Test Street'); // Check Address
     userId = res.body.user._id; // เก็บ ID ไว้ใช้ตอนยืม
   });
 
@@ -44,9 +48,11 @@ describe('Library API Unit Tests (10 Cases)', () => {
     const res = await request(app)
       .post('/register')
       .send({
-        username: 'testuser',
-        password: 'password123'
+        username: 'testuser', // ชื่อซ้ำกับ Case 1
+        password: 'newpassword',
+        role: 'member'
       });
+    // คาดหวัง 400 (Bad Request) เพราะ Username ซ้ำ
     expect(res.statusCode).toEqual(400);
   });
 
@@ -60,6 +66,7 @@ describe('Library API Unit Tests (10 Cases)', () => {
       });
     expect(res.statusCode).toEqual(200);
     expect(res.body.message).toEqual('Login successful');
+    expect(res.body.user).toHaveProperty('email'); // ต้องมี email กลับมาด้วย
   });
 
   // Case 4: เข้าสู่ระบบผิด (ต้อง Error)
@@ -71,6 +78,20 @@ describe('Library API Unit Tests (10 Cases)', () => {
         password: 'wrongpassword'
       });
     expect(res.statusCode).toEqual(401);
+  });
+
+  // [NEW] Case 4.1: อัปเดตข้อมูลผู้ใช้ (Email/Address)
+  it('(4.1) PUT /users/:id - Should update user profile', async () => {
+    const res = await request(app)
+      .put(`/users/${userId}`)
+      .send({
+        username: 'testuser',
+        email: 'updated@example.com',
+        address: '999 Updated Road'
+      });
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.email).toEqual('updated@example.com');
+    expect(res.body.address).toEqual('999 Updated Road');
   });
 
   // --- Group 2: Books ---
@@ -94,6 +115,7 @@ describe('Library API Unit Tests (10 Cases)', () => {
     const res = await request(app).get('/books');
     expect(res.statusCode).toEqual(200);
     expect(res.body.length).toBeGreaterThan(0);
+    expect(res.body[0]).toHaveProperty('status_text'); // เช็คว่ามี field พิเศษที่เพิ่มมาไหม
   });
 
   // --- Group 3: Borrow & Return ---

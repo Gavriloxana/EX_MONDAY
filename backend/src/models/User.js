@@ -14,6 +14,16 @@ const userSchema = new mongoose.Schema({
     type: String, 
     enum: ['member', 'admin'], // แยก Role ตามโจทย์ (Member=สมาชิก, Admin=ผู้ดูแล)
     default: 'member'
+  },
+  email: {
+    type: String,
+    required: false,
+    default: ""
+  },
+  address: {
+    type: String,
+    required: false,
+    default: ""
   }
 }, { timestamps: true });
 
